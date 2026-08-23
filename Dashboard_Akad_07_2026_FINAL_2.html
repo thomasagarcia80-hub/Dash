@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Produção · Akad Seguros · 07/2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --red:#E8125C; --red-dark:#1B2A4A; --red-light:#fde8f0; --red-mid:#E8125C;
+  --blue:#2a78d6; --green:#1baf7a; --yellow:#eda100; --danger:#e34948;
+  --purple:#4a3aa7; --pink:#e87ba4; --gray:#888780;
+  --bg:#f2f2f2; --surface:#fff; --surface2:#fafafa;
+  --border:#e4e4e4; --border-strong:#ccc;
+  --text:#1a1a1a; --muted:#888; --subtle:#bbb;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+
+/* TOPBAR */
+.topbar{background:var(--red);padding:0 28px;display:flex;align-items:stretch;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(232,18,92,.3)}
+.topbar-left{display:flex;flex-direction:column;justify-content:center;padding:12px 0}
+.topbar-title{color:#fff;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.topbar-sub{color:rgba(255,255,255,.65);font-size:10px;margin-top:2px;display:flex;align-items:center;gap:8px}
+.pill{background:rgba(255,255,255,.18);color:#fff;font-size:9px;font-weight:600;padding:2px 8px;border-radius:10px;letter-spacing:.02em}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.9);font-size:10px;padding:5px 14px;border-radius:4px}
+
+/* PAGE */
+.page{max-width:1180px;margin:0 auto;padding:22px 20px 40px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:var(--surface);border-radius:8px;padding:14px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07);border-top:3px solid var(--border)}
+.kpi-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;font-weight:600}
+.kpi-val{font-size:28px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* TABS */
+.tabs-wrap{background:var(--surface);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:16px;overflow:hidden}
+.tabs-nav{display:flex;overflow-x:auto;scrollbar-width:none;padding:4px;gap:2px;background:#f7f7f7;border-bottom:1px solid var(--border)}
+.tabs-nav::-webkit-scrollbar{display:none}
+.tab-btn{padding:7px 16px;font-size:11px;font-weight:600;cursor:pointer;border-radius:5px;white-space:nowrap;color:var(--muted);background:none;border:none;letter-spacing:.01em;transition:all .12s}
+.tab-btn.active{background:var(--red);color:#fff;box-shadow:0 1px 4px rgba(232,18,92,.3)}
+.tab-btn:hover:not(.active){background:#ececec;color:var(--red)}
+.panel{display:none;padding:16px}.panel.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:14px;border:1px solid var(--border)}
+.card-hdr{background:var(--red);color:#fff;padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:.01em;display:flex;align-items:center;gap:6px}
+.card-body{padding:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+
+/* FILTROS */
+.flt{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;background:#f7f7f7;border-bottom:1px solid var(--border)}
+.flt-item{display:flex;align-items:flex-start;gap:6px;font-size:10px;color:var(--muted)}
+.flt-item b{padding-top:3px;text-transform:uppercase;letter-spacing:.05em;min-width:74px;flex-shrink:0;font-size:9px}
+.flt-item select{font-size:11px;height:24px;padding:0 6px;border:1px solid var(--border-strong);border-radius:4px;background:var(--surface);color:var(--text)}
+.checks{display:flex;flex-wrap:wrap;gap:5px 14px}
+.checks label{display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;white-space:nowrap;color:var(--text);font-weight:500}
+.checks input{accent-color:var(--red);width:12px;height:12px}
+
+/* MINI KPIS */
+.mini-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.mkpi{background:#f7f7f7;border-radius:6px;padding:8px 12px;border-left:3px solid var(--border)}
+.mkpi-lbl{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;font-weight:600}
+.mkpi-val{font-size:20px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.mkpi-sub{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* LEGENDA */
+.leg{display:flex;flex-wrap:wrap;gap:5px 16px;padding:8px 14px;background:#f7f7f7;border-bottom:1px solid var(--border);font-size:9px;color:var(--muted)}
+.leg span{display:inline-flex;align-items:center;gap:5px;font-weight:500}
+.leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* TABELAS */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{font-size:9px;color:var(--muted);font-weight:700;padding:7px 12px;border-bottom:2px solid var(--border);background:var(--surface2);white-space:nowrap;text-align:left;letter-spacing:.03em;text-transform:uppercase}
+th.r{text-align:right}; th.c{text-align:center;width:32px}
+td{padding:6px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+td.r{text-align:right}; td.c{text-align:center}
+td.name{max-width:270px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:nth-child(even) td{background:#fafafa}
+tr:hover td{background:#fef0f6!important}
+tr.tot td{font-weight:700;background:var(--red-light)!important;border-top:2px solid var(--red);color:var(--red-dark)}
+
+/* MISC */
+.rank{font-size:11px;color:var(--subtle);font-weight:700}
+.rank.top{color:var(--red);font-size:12px}
+.bw{width:80px;height:5px;background:#eee;border-radius:3px;display:inline-block;vertical-align:middle;overflow:hidden}
+.bf{height:100%;border-radius:3px;background:var(--red);display:block}
+.pw{width:70px;height:5px;background:#eee;border-radius:3px;display:inline-block;vertical-align:middle;overflow:hidden}
+.pf{height:100%;border-radius:3px;display:block}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+.ramo-tag{background:#e8f0fe;color:#1a5fb4;padding:2px 8px;border-radius:4px;font-weight:700;font-size:10px;display:inline-block;letter-spacing:.02em}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:10px;font-size:9px;font-weight:700;background:#f0f0f0;color:var(--muted)}
+.chart-wrap{position:relative;height:220px;padding:12px 14px 4px}
+.btn-exp{font-size:10px;padding:5px 18px;cursor:pointer;border-radius:4px;background:#f5f5f5;border:1px solid var(--border-strong);color:var(--muted);font-weight:600;transition:all .12s}
+.btn-exp:hover{background:var(--red-light);color:var(--red);border-color:var(--red)}
+.expand-row td{text-align:center;padding:10px;background:transparent!important;border-bottom:none}
+
+.status-total-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border);background:var(--surface2)}
+.status-total-lbl{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.status-total-val{font-size:14px;font-weight:800;color:var(--text)}
+
+.footer{margin-top:24px;padding:12px 18px;background:var(--surface);border-radius:8px;font-size:10px;color:var(--muted);text-align:center;border:1px solid var(--border);letter-spacing:.01em}
+
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.mini-kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}.topbar{padding:0 14px}.page{padding:14px 12px 32px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-title">Dashboard de Produção — Akad Seguros</div>
+    <div class="topbar-sub">
+      Referência: 07/2026 &nbsp;·&nbsp; MATRIZ - SÃO PAULO - 2 &nbsp;·&nbsp; Gerado 23/08/2026
+      <span class="pill">PTAX BCB Venda · R$ 5,1139</span>
+      <span class="pill">fat=NÃO excluído</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div style="display:flex;align-items:center"><img src="data:image/png;base64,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" alt="Akad Seguros" style="height:36px;display:block"></div>
+  </div>
+</div>
+
+<div class="page">
+
+<!-- KPIs -->
+<div class="kpis" style="margin-top:20px">
+  <div class="kpi" style="border-top-color:#1a1a1a">
+    <div class="kpi-lbl">Prêmio Total</div>
+    <div class="kpi-val">R$ 15,2M</div>
+    <div class="kpi-sub">4.082 faturas emitidas</div>
+  </div>
+  <div class="kpi" style="border-top-color:var(--blue)">
+    <div class="kpi-lbl">Movto Averbado</div>
+    <div class="kpi-val" style="color:var(--blue)">R$ 9,4M</div>
+    <div class="kpi-sub">1.432 faturas</div>
+  </div>
+  <div class="kpi" style="border-top-color:var(--yellow)">
+    <div class="kpi-lbl">Prêmio Pendente</div>
+    <div class="kpi-val" style="color:var(--yellow)">R$ 1,3M</div>
+    <div class="kpi-sub">662 faturas</div>
+  </div>
+  <div class="kpi" style="border-top-color:var(--danger)">
+    <div class="kpi-lbl">Sem Autorização</div>
+    <div class="kpi-val" style="color:var(--danger)">R$ 24K</div>
+    <div class="kpi-sub">7 faturas</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('visao',this)">📊 Visão Geral</button>
+    <button class="tab-btn" onclick="switchTab('status',this)">📈 Prêmio por Status</button>
+    <button class="tab-btn" onclick="switchTab('emissor',this)">🧾 Faturas por Emissor</button>
+    <button class="tab-btn" onclick="switchTab('segurado',this)">🏢 Por Segurado</button>
+    <button class="tab-btn" onclick="switchTab('corretor',this)">🤝 Por Corretor</button>
+    <button class="tab-btn" onclick="switchTab('pendente',this)">⏳ Status Pendente</button>
+    <button class="tab-btn" onclick="switchTab('ramo',this)">🗂️ Por Ramo</button>
+  </div>
+
+  <!-- VISÃO GERAL -->
+  <div class="panel active" id="panel-visao">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-hdr">Analistas — produção geral (fat=SIM)</div>
+        <div class="card-body tbl-wrap">
+          <table><thead><tr><th>Analista</th><th class="r">Faturas</th><th class="r">Prêmio</th><th class="r">Emitidas</th></tr></thead>
+          <tbody id="tbl-analistas"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">Prêmio por Ramo — status padrão (fat=SIM)</div>
+        <div class="card-body tbl-wrap">
+          <table><thead><tr><th>Ramo</th><th class="r">Prêmio Conv.</th><th style="width:95px;padding-left:10px">Volume</th></tr></thead>
+          <tbody id="ramo-overview"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="panel" id="panel-status">
+    <div class="card">
+      <div class="card-hdr">Prêmio por Status (fat=SIM)</div>
+      <div class="flt">
+        <div class="flt-item"><b>Status</b><div class="checks" id="s-status-checks"></div></div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartStatus"></canvas></div>
+      <div class="status-total-row">
+        <span class="status-total-lbl">Total Geral</span>
+        <span class="status-total-val" id="s-total">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMISSOR -->
+  <div class="panel" id="panel-emissor">
+    <div class="mini-kpis">
+      <div class="mkpi" style="border-left-color:#1a1a1a"><div class="mkpi-lbl">Total fat=SIM</div><div class="mkpi-val">10.102</div></div>
+      <div class="mkpi" style="border-left-color:var(--yellow)"><div class="mkpi-lbl">(-) Sem Mov Cadastr</div><div class="mkpi-val" style="color:var(--yellow)">3.698</div></div>
+      <div class="mkpi" style="border-left-color:var(--blue)"><div class="mkpi-lbl">Base Faturável</div><div class="mkpi-val" style="color:var(--blue)">6.404</div></div>
+      <div class="mkpi" style="border-left-color:var(--green)"><div class="mkpi-lbl">Fatura Emitida</div><div class="mkpi-val" style="color:var(--green)">4.082</div></div>
+      <div class="mkpi" style="border-left-color:var(--danger)"><div class="mkpi-lbl">Falta Emitir</div><div class="mkpi-val" style="color:var(--danger)">2.322</div><div class="mkpi-sub">64% emitido</div></div>
+    </div>
+    <div class="leg">
+      <span><span class="leg-dot" style="background:var(--yellow)"></span>(-) Sem Mov Cadastr — descontado da base</span>
+      <span><span class="leg-dot" style="background:var(--blue)"></span>Base = Total SIM − Sem Mov</span>
+      <span><span class="leg-dot" style="background:var(--green)"></span>Emitidas = status Fatura Emitida</span>
+      <span><span class="leg-dot" style="background:var(--red)"></span>Falta = Base − Emitidas &nbsp;·&nbsp; % = Emitidas ÷ Base</span>
+    </div>
+    <div class="tbl-wrap">
+      <table><thead><tr>
+        <th>Analista</th><th class="r">Prêmio</th><th class="r">Total SIM</th>
+        <th class="r" style="color:var(--yellow)">(-) Sem Mov</th>
+        <th class="r" style="color:var(--blue)">Base</th>
+        <th class="r" style="color:var(--green)">Emitidas</th>
+        <th class="r" style="color:var(--red)">Falta</th>
+        <th style="width:80px;padding-left:10px">Prog.</th><th class="r">%</th>
+      </tr></thead><tbody id="emissor-tbody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- SEGURADO -->
+  <div class="panel" id="panel-segurado">
+    <div class="card">
+      <div class="card-hdr">Prêmio por Segurado — Top 50 (fat=SIM)</div>
+      <div class="flt">
+        <div class="flt-item"><b>Responsável</b><select id="seg-resp"><option value="">(Tudo)</option></select></div>
+        <div class="flt-item"><b>Status</b><div class="checks" id="seg-status-checks"></div></div>
+      </div>
+      <div class="tbl-wrap">
+        <table><thead><tr><th class="c">#</th><th>Segurado</th><th class="r">Prêmio Convertido</th><th class="c">Fat.</th><th style="width:95px;padding-left:10px">Volume</th></tr></thead>
+        <tbody id="seg-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CORRETOR -->
+  <div class="panel" id="panel-corretor">
+    <div class="card">
+      <div class="card-hdr">Prêmio por Corretor — Top 50 (fat=SIM)</div>
+      <div class="flt">
+        <div class="flt-item"><b>Responsável</b><select id="cor-resp"><option value="">(Tudo)</option></select></div>
+        <div class="flt-item"><b>Status</b><div class="checks" id="cor-status-checks"></div></div>
+      </div>
+      <div class="tbl-wrap">
+        <table><thead><tr><th class="c">#</th><th>Corretor</th><th class="r">Prêmio Convertido</th><th class="c">Fat.</th><th style="width:95px;padding-left:10px">Volume</th></tr></thead>
+        <tbody id="cor-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PENDENTE -->
+  <div class="panel" id="panel-pendente">
+    <div class="card">
+      <div class="card-hdr">Status Pendente — Faturas (fat=SIM)</div>
+      <div class="flt">
+        <div class="flt-item"><b>Status</b><div class="checks" id="p-status-checks"></div></div>
+      </div>
+      <div style="display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid var(--border);background:#f7f7f7">
+        <button class="tab-btn active" id="p-tab-ramo" style="font-size:10px;padding:5px 12px" onclick="switchPendTab('ramo')">Por Ramo</button>
+        <button class="tab-btn" id="p-tab-tecnico" style="font-size:10px;padding:5px 12px" onclick="switchPendTab('tecnico')">Por Técnico</button>
+      </div>
+      <div class="tbl-wrap"><table><thead id="p-thead"></thead><tbody id="p-tbody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- RAMO -->
+  <div class="panel" id="panel-ramo">
+    <div class="card">
+      <div class="card-hdr">Prêmio por Ramo (fat=SIM)</div>
+      <div class="flt">
+        <div class="flt-item"><b>Status</b><div class="checks" id="r-status-checks"></div></div>
+      </div>
+      <div class="tbl-wrap">
+        <table><thead><tr><th>Ramo</th><th class="r">Soma Prêmio Convertido</th><th style="width:130px;padding-left:10px">Volume</th></tr></thead>
+        <tbody id="r-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Faturamento: SIM &nbsp;·&nbsp; fat=NÃO excluído de todas as contagens &nbsp;·&nbsp;
+  Taxa câmbio: PTAX Venda média jul/2026 = R$&nbsp;5,1139 (23 dias úteis · Banco Central do Brasil) &nbsp;·&nbsp;
+  Gerado automaticamente em 23/08/2026 &nbsp;·&nbsp; Akad Seguros · Citnet
+</div>
+</div>
+
+<script>
+const EMISSOR=[["FELIPEM",1544968.76,1884,1131,753,550,203,73],["FABIANA",4228085.74,1438,859,579,417,162,72],["CINTIA",4430285.17,1364,290,1074,486,588,45],["KELLY",2626088.26,934,15,919,559,360,61],["FABI",2523875.01,863,177,686,480,206,70],["MIGUEL",1786788.78,800,483,317,255,62,80],["VANIA",2407696.74,664,149,515,278,237,54],["ANAPAULA",3154898.75,658,142,516,350,166,68],["PEREIRA",677348.58,530,263,267,120,147,45],["ROSANA",1144616.88,351,91,260,205,55,79],["GONCALEZ",430686.75,185,51,134,94,40,70],["ADRIANA",244725.15,124,27,97,62,35,64],["CIDELIA",394597.47,90,1,89,45,44,51],["JPEDRO",208779.67,79,2,77,58,19,75],["JOYCE",50844.17,49,6,43,33,10,77],["RIBEIRO",465880.07,38,0,38,14,24,37],["DANIEL",118673.37,33,7,26,19,7,73],["MATHEUS",165788.31,3,0,3,3,0,100],["FABIANAP",1289.0,2,0,2,2,0,100],["MURILO",1718.08,2,0,2,2,0,100],["FERNANDN",4191.95,2,0,2,0,2,0],["CABOS",1825.06,2,0,2,0,2,0],["MARIA",1073.8,2,0,2,2,0,100],["THOMAS",4512.83,1,0,1,1,0,100],["ANNE",2387.71,1,0,1,1,0,100]];
+
+const SEG50=[["COMEXPORT TRADING COMÉRCIO EXTERIOR LTDA",897834.43,9,["PEREIRA","FABIANA"],["Pendente"]],["I9 ATIVIDADES DE INTERNET LTDA",742073.37,1,["FABIANA"],["Fatura Emitida"]],["COMEXPORT TRADING COMERCIO EXTERIOR LTDA",518650.82,8,["PEREIRA","FABIANA"],["Pendente"]],["TRANSPORTES BERTOLINI LTDA.",428552.47,4,["ANAPAULA"],["Pendente","Movto Averbado"]],["CAOA MONTADORA DE VEICULOS LTDA",396499.14,1,["FABIANA"],["Pendente"]],["VIP TRANSPORTES DE CARGAS LTDA",359067.27,3,["CINTIA"],["Movto Averbado"]],["MERCK SHARP & DOHME SAUDE ANIMAL LTDA",357041.31,2,["DANIEL"],["Fechamento","Fatura Emitida"]],["MERCK SHARP & DOHME FARMACEUTICA LTDA.",334920.28,2,["DANIEL"],["Fechamento","Fatura Emitida"]],["JOMED TRANSPORTES E LOGISTICA EIRELI",312266.46,2,["FABIANA"],["Movto Averbado"]],["ASIA SHIPPING TRANSPORTES INTERNACIONAIS LTDA",298948.98,2,["ADRIANA","KELLY"],["Fechamento"]],["MODERN TRANSPORTE AEREO DE CARGA S.",291105.84,3,["RIBEIRO"],["Fatura Emitida","Movto Averbado"]],["TOMBINI & CIA. LTDA",283793.26,2,["KELLY"],["Movto Averbado"]],["TRANSPORTES PESADOS MINAS S.A.",252493.22,4,["ANAPAULA"],["Fatura Emitida","Fechamento"]],["COMELLI TRANSPORTES LTDA",242328.35,2,["VANIA"],["Movto Averbado"]],["CEVA LOGISTICS LTDA",242129.56,2,["ROSANA"],["Pendente"]],["INDÚSTRIAS NUCLEARES DO BRASIL S/A. - INB",223308.75,2,["FABI"],["Pendente"]],["TRANSPORTADORA ECONOMICA EIREL",203794.24,2,["VANIA"],["Fatura Emitida"]],["EVEREST EXS GESTAO LOGISTICA LTDA",203439.46,2,["MIGUEL"],["Fatura Emitida"]],["TRANSNOVAG TRANSPORTES S / A",194885.85,2,["FABIANA"],["Movto Averbado"]],["RAZAC INTERNATIONAL TRADE LTDA",193271.29,14,["FABI"],["Fatura Emitida","Pendente"]],["RENOVA COMERCIALIZADORA DE ENERGIA S.A",168610.58,1,["FABIANA"],["Pendente"]],["UNIFERTIL - UNIVERSAL DE FERTILIZANTES LTDA",162333.3,1,["MATHEUS"],["Fatura Emitida"]],["TRANSJR TRANSPORTADORA LTDA",161206.17,3,["VANIA"],["Movto Averbado"]],["UNITRADING LOGISTICA, IMPORTACAO E EXPORTACAO LTDA",157140.35,2,["FELIPEM","ANAPAULA"],["Pendente"]],["KUEHNE+NAGEL SERVIÇOS LOGÍSTICOS LTDA.",153532.45,5,["FABI"],["Fatura Emitida","Pendente"]],["TOME EQUIPAMENTOS E TRANSPORTES S/A - MERC GERAL",151849.09,3,["MIGUEL"],["Movto Averbado"]],["MEATIMPEX LOGISTICA LTDA",140529.17,2,["ANAPAULA"],["Movto Averbado"]],["TRANSPRESS TRANSPORTE EXPRESSO LTDA",135157.5,2,["ANAPAULA"],["Movto Averbado"]],["GT SOLUCOES LOGISTICAS S/A.",131380.16,3,["FABI"],["Fatura Emitida"]],["CAPITAL TRADE IMPORTAÇÃO E EXPORTAÇÃO LTDA.",121664.37,3,["FELIPEM","MIGUEL","PEREIRA"],["Pendente"]],["RODOVIARIO MONTE SERENO LTDA",115083.22,2,["KELLY"],["Fatura Emitida"]],["ZHYCRON LOGISTICA LTDA",111443.58,1,["FABI"],["Movto Averbado"]],["FREITAS ASSESSORIA DE COMERCIO EXTERIOR",107375.77,1,["ROSANA"],["Movto Averbado"]],["G-INTER TRANSPORTES LTDA",107120.16,4,["CINTIA"],["Pendente","Movto Averbado"]],["EMPRESA DE TRANSPORTES E LOGISTICA PARANA LTDA",107312.9,2,["CINTIA"],["Movto Averbado"]],["RODOVIARIO CAMILO DOS SANTOS FILHO LTDA",106591.2,1,["FABIANA"],["Movto Averbado"]],["AQUILA TRANSPORTES DE CARGAS LTDA - EPP",106018.12,3,["CINTIA"],["Pendente","Movto Averbado"]],["EXPRESSO DESCALVADO TRANSPORTES LTDA",105334.12,2,["VANIA"],["Movto Averbado"]],["CARGOSOFT SERVICOS LOGISTICOS LTDA",96329.58,2,["MIGUEL"],["Fatura Emitida"]],["AMPLA LOGISTICA LTDA",93733.64,6,["CINTIA"],["Pendente","Movto Averbado"]],["GROUP NASIF LOGISTICA E TRANSPORTE EIRELI",93147.11,2,["CINTIA"],["Movto Averbado"]],["SESE LOGISTICA DO BRASIL LTDA",92024.24,2,["ANAPAULA"],["Movto Averbado"]],["SIGMA TRANSPORTES E LOGISTICA LTDA",90643.7,2,["ANAPAULA"],["Movto Averbado"]],["NEW AGRO TRANSPORTES LTDA",90103.44,2,["FABI"],["Fatura Emitida"]],["LMH LOGISTICS LTDA",89199.62,2,["MIGUEL"],["Fatura Emitida"]],["PRIME SOLUCOES LOGISTICAS LTDA",88511.92,2,["CINTIA"],["Movto Averbado"]],["INTALOG LOGISTICA TRANSPORTES LTDA",88083.57,4,["CINTIA"],["Movto Averbado"]],["DF TRANSPORTES E LOGISTICA EIRELI",85975.67,3,["CINTIA"],["Fechamento"]],["TRANSMAQUINA S.A.",82634.65,2,["FABIANA"],["Fatura Emitida"]],["HUMAITÁ FOOD SERVICE INDÚSTRIA E COMÉRCIO LTDA",79788.67,2,["FELIPEM","ANAPAULA"],["Fatura Emitida","Pendente"]]];
+
+const COR50=[["Alper Consultoria e Corretora de Seguros S.A",4429182.71,1386,["CIDELIA","CINTIA","JOYCE","PEREIRA","VANIA","CABOS"],["Fatura Emitida","Fechamento","Movto Averbado","Movto Recebido","Pendente"]],["SANYUU CORRETAGEM DE SEGUROS LTDA",1590019.52,738,["FABIANA","PEREIRA"],["Fatura Emitida","Movto Averbado","Pendente"]],["CARRARO CORRETORA DE SEGUROS LTDA",1272912.06,161,["VANIA"],["Fechamento","Movto Averbado","Pendente"]],["LTRES CORRETORA DE SEGUROS LTDA",793148.68,81,["ANAPAULA","CIDELIA"],["Fatura Emitida","Movto Averbado","Pendente"]],["Gpax Administradora e Corretora de Seguros Ltda",789888.73,118,["DANIEL","MATHEUS","MIGUEL","PEREIRA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["Exportsul Corretora de Seguros",769430.52,630,["FELIPEM"],["Fatura Emitida","Fechamento","Movto Averbado","Movto Recebido","Pendente"]],["NEW CLIMACO CORRETORA DE SEGUROS LTDA",742073.37,1,["FABIANA"],["Fatura Emitida"]],["N V Z Corretora e Administradora de Seguros Ltda",735088.7,373,["FABI"],["Fatura Emitida","Movto Averbado","Pendente"]],["Gescorp Corretora de Seguros Ltda",636670.07,1121,["FELIPEM","PEREIRA","ROSANA"],["Fatura Emitida","Fechamento","Movto Averbado","Movto Recebido","Pendente"]],["WILLIS CORRETORA DE SEGUROS LTDA",617764.2,46,["ANAPAULA","JPEDRO"],["Fatura Emitida","Movto Averbado","Pendente"]],["Santos Broker Corretora de Seguros Ltda - Me",585428.37,63,["FABIANA","PEREIRA"],["Fatura Emitida","Movto Averbado","Pendente"]],["Aon Holdings Corretores de Seguros Ltda - SP",565120.95,33,["DANIEL","GONCALEZ","RIBEIRO"],["Fatura Emitida","Movto Averbado","Pendente"]],["Lisbona Corretores de Seguros Ltda",426270.43,82,["FABI","JOYCE"],["Fatura Emitida","Movto Averbado","Pendente"]],["Starken Corretora de Seguros LTDA",375466.62,275,["FABIANA","MIGUEL","PEREIRA","VANIA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["ZANINI CAMPINAS ADM Corretagem de Segu",351002.55,148,["FELIPEM","MIGUEL"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["LOCKTON BRASIL CONSULTORIA E CORRETORA DE SEGUROS",342305.14,18,["ROSANA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["APPOINTMENT. C. CORRET DE SEG LTDA",323357.76,13,["FABIANA","PEREIRA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["GHC CORRETORA DE SEGUROS LTDA",323178.97,30,["KELLY"],["Fatura Emitida","Movto Averbado","Pendente"]],["CARGASEG CORRETORA DE SEGUROS LTDA",301268.65,203,["ADRIANA","FABIANA","PEREIRA"],["Movto Averbado","Pendente"]],["Nexus Cargo Security Corretora De Seguros Ltda",298948.98,2,["ADRIANA","KELLY"],["Fechamento"]],["Wiz Corportate Solucoes e Corretagem de Seguros SA",286403.07,25,["FABI"],["Fatura Emitida","Movto Averbado","Pendente"]],["Nacseg Administradora e Corretora de Seguros Ltda",281361.69,45,["ANAPAULA","CIDELIA"],["Movto Averbado","Pendente"]],["Ivory Corretora E Administradora De Seguros Ltda",278410.16,70,["ANAPAULA","ANNE","CIDELIA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["Rep Eng - Consultoria, Gerencia de Riscos e Corret",270040.77,99,["ROSANA"],["Movto Averbado","Movto Recebido","Pendente"]],["Zattar Corretora de Seguros Ltda",267441.5,73,["ROSANA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["Exclusive Consultoria e Corretagem de Seguros Ltda",252493.22,4,["ANAPAULA"],["Fatura Emitida","Fechamento"]],["Reality Corretora de Seguros Ltda Me",249334.6,81,["ANAPAULA","CIDELIA"],["Movto Averbado","Pendente"]],["Kerpen Corretagens de Seguros SC Ltda",222239.09,6,["VANIA"],["Fatura Emitida"]],["Howden Brasil Consultoria e Corretora de Seguros L",209002.43,6,["FABIANA","MIGUEL"],["Fatura Emitida","Pendente"]],["Baroli Assessoria e Corretora de Seguros Ltda",206220.87,28,["FABI"],["Movto Averbado","Pendente"]],["TECNOSEG NORDESTE CORRETAGEM DE SEGUROS LTDA",192636.09,89,["KELLY"],["Fatura Emitida","Movto Averbado","Pendente"]],["WECAN COR DE SEG LTDA",180473.59,15,["MIGUEL"],["Movto Averbado","Pendente"]],["MEZZ CORRETORA DE SEGUROS LTDA",179073.34,38,["FABIANA","KELLY","PEREIRA"],["Fatura Emitida","Movto Averbado","Pendente"]],["Vista Solutions Corretora De Seguros Ltda",167007.92,12,["FABI"],["Fatura Emitida"]],["Abensur Consultoria e Corretagem de Seguros Ltda",163781.39,2,["MATHEUS","MIGUEL"],["Fatura Emitida"]],["Nacora Corretagens de Seguros Ltda",156388.45,9,["FABI"],["Fatura Emitida","Pendente"]],["Aita e Alovisi Corretora e Assessoria de Seg",150797.78,201,["CIDELIA","DANIEL","MIGUEL"],["Fatura Emitida","Movto Averbado","Pendente"]],["Amana Corretora de Seguros LTDA",139433.66,8,["FABI"],["Fatura Emitida"]],["Bincelli Corretora de Seguros Ltda",133958.65,5,["FABIANA","PEREIRA"],["Fatura Emitida","Fechamento","Movto Averbado"]],["Valor Global Consultoria e Corretagem de Seguros L",129883.61,44,["ANAPAULA","CIDELIA"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["Zanini Administracao e Corretagem de Seguros Ltda",119849.43,49,["FELIPEM","MIGUEL"],["Fatura Emitida","Fechamento","Pendente"]],["Logistica Corretora de Seguros Ltda",115219.75,74,["ADRIANA","GONCALEZ"],["Fatura Emitida","Movto Averbado","Pendente"]],["Carboni Corretora de Seguros Ltda SC",115083.22,2,["KELLY"],["Fatura Emitida"]],["Ibroker Corretora de Seguros Ltda - Me",109495.55,83,["FABI"],["Fatura Emitida","Fechamento","Movto Averbado","Pendente"]],["LAZAM-MDS CORRET. E ADM. DE SEGUROS S.A.",106964.16,250,["FABIANA","PEREIRA"],["Fatura Emitida","Movto Averbado","Pendente"]],["DL Gestao de Seguros e Assessoria Unipessoal Ltda",103634.95,53,["FABIANA","PEREIRA"],["Movto Averbado","Pendente"]],["Classe Corretora de Seguros Ltda",99081.42,285,["MIGUEL"],["Fatura Emitida","Movto Averbado","Pendente"]],["Unic Corretora de Seguros Ltda",90040.9,25,["ANAPAULA","CIDELIA","MIGUEL"],["Fatura Emitida","Movto Averbado","Pendente"]],["Ponto Administracao e Corretagem de Seguros Eireli",89405.96,25,["GONCALEZ","JPEDRO"],["Fatura Emitida","Movto Averbado","Pendente"]],["SCHIRMER & VASCONCELOS SEGUROS LTDA",87138.15,36,["ANAPAULA","FABIANA","PEREIRA"],["Fatura Emitida","Movto Averbado","Pendente"]]];
+
+const RAMO_D={"22-EXP":{"Pendente":46561.55,"Movto Averbado":95827.2,"Fechamento":14503.87,"Fatura Emitida":541063.87},"22-IMP":{"Pendente":746694.62,"Movto Averbado":1320467.1,"Fechamento":19289.78,"Fatura Emitida":3623530.04,"Movto Recebido":60525.47},"32":{"Pendente":79699.62,"Movto Averbado":253911.01,"Fechamento":4037.5,"Fatura Emitida":113244.62},"21":{"Pendente":353175.56,"Movto Averbado":280086.11,"Fechamento":40233.11,"Fatura Emitida":1759068.72,"Sem autorizacao":24336.39},"54":{"Pendente":350804.24,"Movto Averbado":4164617.45,"Fatura Emitida":4437726.64,"Fechamento":376430.14},"55":{"Pendente":361218.84,"Movto Averbado":3867219.88,"Fatura Emitida":3915564.94,"Fechamento":281889.35},"56":{"Pendente":1580.0,"Movto Averbado":178443.05,"Fatura Emitida":1073.8,"Fechamento":5369.0},"58":{"Pendente":74880.0,"Fatura Emitida":120416.45}};
+const RAMO_CNT={"22-EXP":{"Pendente":94,"Movto Averbado":64,"Fatura Emitida":221,"Fechamento":4,"Sem Mov Cadastr":130},"22-IMP":{"Pendente":480,"Movto Averbado":128,"Fatura Emitida":698,"Fechamento":13,"Movto Recebido":175,"Sem Mov Cadastr":557},"32":{"Pendente":24,"Movto Averbado":15,"Fechamento":1,"Fatura Emitida":41},"21":{"Fechamento":14,"Movto Averbado":102,"Pendente":142,"Fatura Emitida":541,"Sem autorizacao":7},"54":{"Pendente":162,"Movto Averbado":1220,"Fatura Emitida":1622,"Fechamento":24,"Sem Mov Cadastr":4},"55":{"Pendente":137,"Movto Averbado":1000,"Fatura Emitida":1424,"Fechamento":17,"Sem Mov Cadastr":3},"56":{"Pendente":3,"Movto Averbado":5,"Fatura Emitida":2,"Fechamento":1},"58":{"Pendente":5,"Fatura Emitida":13}};
+const RESP_CNT={"FELIPEM":{"Sem Mov Cadastr":211,"Pendente":389,"Fatura Emitida":550,"Movto Averbado":18,"Fechamento":15,"Movto Recebido":180},"FABIANA":{"Pendente":476,"Fatura Emitida":417,"Movto Averbado":232,"Movto Recebido":2,"Fechamento":7,"Sem Mov Cadastr":71},"CINTIA":{"Pendente":240,"Fatura Emitida":486,"Movto Averbado":590,"Fechamento":8,"Movto Recebido":1,"Sem Mov Cadastr":60},"KELLY":{"Pendente":82,"Movto Averbado":297,"Fatura Emitida":559,"Fechamento":7,"Sem Mov Cadastr":15},"FABI":{"Pendente":124,"Fatura Emitida":480,"Movto Averbado":283,"Sem autorizacao":2,"Fechamento":3,"Movto Recebido":4,"Sem Mov Cadastr":17},"MIGUEL":{"Pendente":48,"Fatura Emitida":255,"Sem Mov Cadastr":449,"Fechamento":5,"Movto Recebido":3,"Movto Averbado":50},"VANIA":{"Movto Averbado":173,"Sem Mov Cadastr":148,"Fatura Emitida":278,"Pendente":89,"Fechamento":7},"ANAPAULA":{"Sem Mov Cadastr":115,"Fechamento":4,"Fatura Emitida":350,"Pendente":67,"Movto Averbado":281},"PEREIRA":{"Sem Mov Cadastr":281,"Fatura Emitida":120,"Movto Averbado":90,"Movto Recebido":1,"Pendente":118,"Fechamento":2},"ROSANA":{"Pendente":72,"Movto Averbado":70,"Movto Recebido":8,"Fechamento":4,"Fatura Emitida":205},"GONCALEZ":{"Movto Averbado":44,"Pendente":46,"Fatura Emitida":94},"ADRIANA":{"Fechamento":1,"Movto Averbado":46,"Pendente":10,"Fatura Emitida":62},"CIDELIA":{"Sem Mov Cadastr":1,"Movto Averbado":40,"Pendente":10,"Fechamento":1,"Fatura Emitida":45},"JPEDRO":{"Pendente":10,"Movto Averbado":20,"Fatura Emitida":58},"JOYCE":{"Pendente":5,"Sem Mov Cadastr":1,"Movto Averbado":8,"Fatura Emitida":33},"RIBEIRO":{"Movto Averbado":20,"Pendente":11,"Fatura Emitida":14},"DANIEL":{"Sem Mov Cadastr":13,"Movto Averbado":7,"Fechamento":1,"Movto Recebido":1,"Pendente":1,"Fatura Emitida":19}};
+
+const SL=['Pendente','Movto Averbado','Fatura Emitida','Fechamento','Sem autorizacao','Movto Recebido','Sem Mov Cadastr'];
+const SC={'Pendente':'#eda100','Movto Averbado':'#1baf7a','Fatura Emitida':'#2a78d6','Fechamento':'#4a3aa7','Sem autorizacao':'#e34948','Movto Recebido':'#e87ba4','Sem Mov Cadastr':'#888780'};
+
+const fmtR=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtM=v=>v>=1e6?'R$'+(v/1e6).toFixed(1)+'M':v>=1e3?'R$'+(v/1e3).toFixed(0)+'K':'R$'+Math.round(v);
+const fmtN=v=>v.toLocaleString('pt-BR');
+const barC=p=>p>=100?'#1baf7a':p>=75?'#2a78d6':p>=50?'#eda100':'#e34948';
+
+function switchTab(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.tabs-nav .tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  ({visao:renderVisao,status:renderStatus,emissor:renderEmissor,segurado:renderSeg,corretor:renderCor,pendente:renderPend,ramo:renderRamo})[id]?.();
+}
+
+function renderVisao(){
+  const s=[...EMISSOR].sort((a,b)=>b[2]-a[2]);
+  const tA=s.reduce((x,r)=>x+r[2],0),tP=s.reduce((x,r)=>x+r[1],0),tE=s.reduce((x,r)=>x+r[5],0);
+  document.getElementById('tbl-analistas').innerHTML=s.slice(0,8).map(([n,p,ap,,,emit])=>`<tr><td style="font-weight:600">${n}</td><td class="r">${fmtN(ap)}</td><td class="r">${fmtM(p)}</td><td class="r" style="color:#1baf7a;font-weight:700">${fmtN(emit)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td class="r">${fmtN(tA)}</td><td class="r">${fmtM(tP)}</td><td class="r">${fmtN(tE)}</td></tr>`;
+  const st=['Fechamento','Movto Averbado','Pendente','Sem autorizacao'];
+  const rr=Object.entries(RAMO_D).map(([r,sm])=>[r,st.reduce((x,s)=>x+(sm[s]||0),0)]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
+  const mx=rr[0][1];
+  document.getElementById('ramo-overview').innerHTML=rr.map(([r,p])=>`<tr><td><span class="ramo-tag">${r}</span></td><td class="r" style="font-weight:600">${fmtM(p)}</td><td style="padding-left:10px"><div class="bw"><span class="bf" style="width:${Math.round(p/mx*100)}%"></span></div></td></tr>`).join('')+`<tr class="tot"><td>Total</td><td class="r">${fmtM(rr.reduce((x,r)=>x+r[1],0))}</td><td></td></tr>`;
+}
+
+let chartStatus=null;
+function buildChecks(id,defs,fn){
+  const div=document.getElementById(id);if(div.children.length)return;
+  SL.forEach(s=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=s;c.checked=Array.isArray(defs)?defs.includes(s):defs;c.addEventListener('change',fn);l.appendChild(c);l.appendChild(document.createTextNode(' '+s));div.appendChild(l);});
+}
+function getChecked(id){return[...document.querySelectorAll('#'+id+' input:checked')].map(c=>c.value);}
+
+function renderStatus(){
+  buildChecks('s-status-checks',['Fechamento','Movto Averbado','Pendente','Sem autorizacao'],renderStatus);
+  const sel=getChecked('s-status-checks');
+  if(!sel.length){document.getElementById('s-total').textContent='—';return;}
+  const byS={};
+  Object.entries(RAMO_D).forEach(([,sm])=>sel.forEach(s=>{byS[s]=(byS[s]||0)+(sm[s]||0);}));
+  const labels=sel.filter(s=>byS[s]),vals=labels.map(s=>Math.round(byS[s]*100)/100);
+  document.getElementById('s-total').textContent=fmtR(vals.reduce((a,b)=>a+b,0));
+  if(chartStatus)chartStatus.destroy();
+  chartStatus=new Chart(document.getElementById('chartStatus'),{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:labels.map(s=>SC[s]),borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${fmtR(ctx.parsed.y)}`}}},scales:{x:{grid:{display:false},ticks:{font:{size:10,weight:'600'}}},y:{grid:{color:'#f0f0f0'},border:{display:false},ticks:{callback:v=>fmtM(v),font:{size:10}}}}}});
+}
+
+function renderEmissor(){
+  const s=[...EMISSOR].sort((a,b)=>b[2]-a[2]);
+  const tTot=s.reduce((x,r)=>x+r[2],0),tSem=s.reduce((x,r)=>x+r[3],0),tBase=s.reduce((x,r)=>x+r[4],0),tEmit=s.reduce((x,r)=>x+r[5],0),tFalta=tBase-tEmit;
+  document.getElementById('emissor-tbody').innerHTML=s.map(([n,p,tot,sem,base,emit,falta,pct])=>{
+    const cor=barC(pct);
+    return`<tr><td class="name" style="font-weight:600" title="${n}">${n}</td><td class="r">${fmtM(p)}</td><td class="r">${fmtN(tot)}</td><td class="r" style="color:#eda100;font-weight:600">${sem>0?fmtN(sem):'—'}</td><td class="r" style="color:#2a78d6;font-weight:700">${fmtN(base)}</td><td class="r" style="color:#1baf7a;font-weight:700">${fmtN(emit)}</td><td class="r">${falta>0?`<span style="color:#E8125C;font-weight:700">${fmtN(falta)}</span>`:'<span style="color:#1baf7a">✓</span>'}</td><td style="padding-left:10px"><div class="pw"><span class="pf" style="width:${Math.min(pct,100)}%;background:${cor}"></span></div></td><td class="r" style="font-weight:700;color:${cor}">${pct}%</td></tr>`;
+  }).join('')+`<tr class="tot"><td colspan="2">Total Geral</td><td class="r">${fmtN(tTot)}</td><td class="r" style="color:#eda100">${fmtN(tSem)}</td><td class="r" style="color:#2a78d6">${fmtN(tBase)}</td><td class="r" style="color:#1baf7a">${fmtN(tEmit)}</td><td class="r" style="color:#E8125C">${fmtN(tFalta)}</td><td></td><td class="r">${Math.round(tEmit/tBase*100)}%</td></tr>`;
+}
+
+function renderRank(raw,tbodyId,checksId,respId,key){
+  if(!window._exp)window._exp={};
+  buildChecks(checksId,true,()=>{window._exp[key]=false;renderRank(raw,tbodyId,checksId,respId,key);});
+  const resp=document.getElementById(respId).value,sel=getChecked(checksId);
+  const data=raw.filter(r=>(!resp||r[3].includes(resp))&&(!sel.length||r[4].some(s=>sel.includes(s))));
+  const maxP=data.length?data[0][1]:1,exp=window._exp[key]||false;
+  let html='';
+  data.forEach(([nome,premio,nfat],i)=>{const rank=i+1,pct=Math.round(premio/maxP*100),hidden=rank>20&&!exp?'style="display:none"':'';html+=`<tr ${hidden}><td class="c"><span class="${rank<=3?'rank top':'rank'}">${rank}</span></td><td class="name" title="${nome}">${nome}</td><td class="r" style="font-weight:700">${fmtR(premio)}</td><td class="c"><span class="badge">${nfat}</span></td><td style="padding-left:10px"><div class="bw"><span class="bf" style="width:${pct}%"></span></div></td></tr>`;});
+  const tP=data.reduce((s,r)=>s+r[1],0),tF=data.reduce((s,r)=>s+r[2],0);
+  html+=`<tr class="tot"><td class="c" colspan="2">Total (${data.length})</td><td class="r">${fmtR(tP)}</td><td class="c">${tF}</td><td></td></tr>`;
+  if(data.length>20)html+=`<tr class="expand-row"><td colspan="5"><button class="btn-exp" onclick="toggleExp('${key}','${raw===SEG50?'seg':'cor'}')">${exp?'▲ Mostrar top 20':'▼ Ver todos os '+data.length}</button></td></tr>`;
+  document.getElementById(tbodyId).innerHTML=html;
+}
+window.toggleExp=(k,t)=>{window._exp[k]=!window._exp[k];t==='seg'?renderSeg():renderCor();};
+function buildResp(id,raw){const s=document.getElementById(id);if(s.children.length>1)return;[...new Set(raw.flatMap(r=>r[3]))].sort().forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;s.appendChild(o);});s.addEventListener('change',()=>{window._exp={};id.includes('seg')?renderSeg():renderCor();});}
+function renderSeg(){buildResp('seg-resp',SEG50);renderRank(SEG50,'seg-tbody','seg-status-checks','seg-resp','seg');}
+function renderCor(){buildResp('cor-resp',COR50);renderRank(COR50,'cor-tbody','cor-status-checks','cor-resp','cor');}
+
+let pendTab='ramo';
+window.switchPendTab=t=>{pendTab=t;document.getElementById('p-tab-ramo').classList.toggle('active',t==='ramo');document.getElementById('p-tab-tecnico').classList.toggle('active',t==='tecnico');renderPend();};
+function renderPend(){
+  buildChecks('p-status-checks',['Pendente'],renderPend);
+  const sel=getChecked('p-status-checks'),src=pendTab==='ramo'?RAMO_CNT:RESP_CNT,lbl=pendTab==='ramo'?'Ramo':'Técnico';
+  if(!sel.length){document.getElementById('p-thead').innerHTML=`<tr><th>${lbl}</th><th class="r">Total</th></tr>`;document.getElementById('p-tbody').innerHTML=`<tr><td colspan="2" style="text-align:center;padding:24px;color:#bbb">Selecione ao menos um status.</td></tr>`;return;}
+  document.getElementById('p-thead').innerHTML=`<tr><th>${lbl}</th>${sel.map(s=>`<th class="r" style="color:${SC[s]}">${s}</th>`).join('')}<th class="r">Total</th><th style="width:90px;padding-left:10px">Vol.</th></tr>`;
+  const rows=Object.entries(src).map(([nome,vals])=>{const counts=sel.map(s=>vals[s]||0),tot=counts.reduce((a,b)=>a+b,0);return{nome,counts,tot};}).filter(r=>r.tot>0).sort((a,b)=>b.tot-a.tot);
+  const maxT=rows.length?rows[0].tot:1,totCols=sel.map((_,i)=>rows.reduce((s,r)=>s+r.counts[i],0)),totG=totCols.reduce((a,b)=>a+b,0);
+  document.getElementById('p-tbody').innerHTML=rows.map(({nome,counts,tot})=>`<tr><td style="font-weight:600">${pendTab==='ramo'?`<span class="ramo-tag">${nome}</span>`:nome}</td>${counts.map(c=>`<td class="r">${c>0?fmtN(c):'<span style="color:#ddd">—</span>'}</td>`).join('')}<td class="r" style="font-weight:700">${fmtN(tot)}</td><td style="padding-left:10px"><div class="bw"><span class="bf" style="width:${Math.round(tot/maxT*100)}%"></span></div></td></tr>`).join('')+`<tr class="tot"><td>Total Geral</td>${totCols.map(c=>`<td class="r">${fmtN(c)}</td>`).join('')}<td class="r">${fmtN(totG)}</td><td></td></tr>`;
+}
+
+function renderRamo(){
+  buildChecks('r-status-checks',['Fechamento','Movto Averbado','Pendente','Sem autorizacao'],renderRamo);
+  const sel=getChecked('r-status-checks');
+  if(!sel.length){document.getElementById('r-tbody').innerHTML=`<tr><td colspan="3" style="text-align:center;padding:24px;color:#bbb">Selecione ao menos um status.</td></tr>`;return;}
+  const rows=Object.entries(RAMO_D).map(([ramo,sm])=>({ramo,tot:sel.reduce((s,st)=>s+(sm[st]||0),0)})).filter(r=>r.tot>0).sort((a,b)=>b.tot-a.tot);
+  const maxT=rows[0]?.tot||1,grand=rows.reduce((s,r)=>s+r.tot,0);
+  document.getElementById('r-tbody').innerHTML=rows.map(({ramo,tot})=>`<tr><td><span class="ramo-tag">${ramo}</span></td><td class="r" style="font-weight:700">${fmtR(tot)}</td><td style="padding-left:10px"><div class="bw" style="width:120px"><span class="bf" style="width:${Math.round(tot/maxT*100)}%"></span></div></td></tr>`).join('')+`<tr class="tot"><td>Total Geral</td><td class="r">${fmtR(grand)}</td><td></td></tr>`;
+}
+
+renderVisao();
+</script>
+</body>
+</html>
